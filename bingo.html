@@ -173,7 +173,7 @@
 
                 <button id="toggleVoiceBtn" onclick="toggleVoice()" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-amber-200 font-semibold text-xs sm:text-sm transition cursor-pointer" title="Activar o silenciar locutor">
                     <span id="voiceIcon">🔊</span>
-                    <span id="voiceLabel">Voz Activa</span>
+                    <span id="voiceLabel">Voz Local</span>
                 </button>
 
                 <!-- Selector de Estilo de Locutor (Gemini TTS Personas) -->
@@ -183,7 +183,7 @@
                         <option value="zapote" selected>🎪 Animador de Zapote (Alegre)</option>
                         <option value="abuela">👵 Abuela Alcahueta (Cariñosa)</option>
                         <option value="futbol">⚽ Narrador de Fútbol Tico (Emocionado)</option>
-                        <option value="canero">😒 El Cañero (Amargado Festivo)</option>
+                        <option value="canero">😒 El Cañero (Grinch Tico)</option>
                         <option value="semental">🌹 El Semental - Pelando el Ojo (Galán Teatral)</option>
                     </select>
                 </div>
@@ -193,9 +193,9 @@
                     <input type="checkbox" id="autoPlayCheck" onchange="toggleAutoPlay()" class="w-4 h-4 accent-amber-500 rounded cursor-pointer">
                     <label for="autoPlayCheck" class="text-xs sm:text-sm text-emerald-100 font-medium cursor-pointer select-none">Auto</label>
                     <select id="autoSpeedSelect" onchange="updateAutoSpeed()" class="bg-emerald-900 text-amber-300 text-xs rounded px-1.5 py-0.5 border border-emerald-700 focus:outline-none">
-                        <option value="9000">9s</option>
-                        <option value="13000" selected>13s</option>
-                        <option value="18000">18s</option>
+                        <option value="8000">8s</option>
+                        <option value="12000" selected>12s</option>
+                        <option value="16000">16s</option>
                     </select>
                 </div>
             </div>
@@ -352,7 +352,7 @@
 
     <!-- Modal Seguro para Configurar / Desbloquear API Key de Gemini -->
     <div id="apiKeyModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div class="bg-emerald-950 border-2 border-amber-400 rounded-3xl max-w-lg w-full p-5 sm:p-7 text-left shadow-2xl">
+        <div class="bg-emerald-950 border-2 border-amber-400 rounded-3xl max-w-lg w-full p-5 sm:p-7 text-left shadow-2xl max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between gap-2 mb-2">
                 <h3 class="font-display text-2xl font-bold text-amber-300 flex items-center gap-2">
                     <span>🔑</span>
@@ -402,15 +402,15 @@
                             <input type="radio" name="storageMode" value="session" checked onchange="updatePinFieldVisibility()" class="mt-1 accent-amber-400">
                             <div>
                                 <span class="font-bold text-white">Solo esta sesión (Memoria)</span>
-                                <p class="text-xs text-emerald-200/80">Se borra al cerrar la pestaña. Ideal para partidas rápidas.</p>
+                                <p class="text-xs text-emerald-200/80">Se borra al cerrar la pestaña. Ideal para partidas rápidas y funciona en cualquier modo.</p>
                             </div>
                         </label>
 
-                        <label class="flex items-start gap-2.5 bg-emerald-900/70 hover:bg-emerald-900 p-2.5 rounded-xl border border-emerald-700/70 cursor-pointer">
-                            <input type="radio" name="storageMode" value="encrypted" onchange="updatePinFieldVisibility()" class="mt-1 accent-amber-400">
+                        <label id="encryptedModeOption" class="flex items-start gap-2.5 bg-emerald-900/70 hover:bg-emerald-900 p-2.5 rounded-xl border border-emerald-700/70 cursor-pointer">
+                            <input type="radio" id="encryptedModeRadio" name="storageMode" value="encrypted" onchange="updatePinFieldVisibility()" class="mt-1 accent-amber-400">
                             <div>
                                 <span class="font-bold text-amber-300">Guardada y cifrada con PIN (AES-GCM)</span>
-                                <p class="text-xs text-emerald-200/80">Se cifra en el navegador con tu PIN usando Web Crypto API.</p>
+                                <p id="encryptedModeDesc" class="text-xs text-emerald-200/80">Se cifra en el navegador con tu PIN de 4+ dígitos usando Web Crypto API.</p>
                             </div>
                         </label>
 
@@ -427,7 +427,7 @@
                 <!-- Campo de PIN cuando se elige cifrado AES-GCM -->
                 <div id="encryptPinWrapper" class="hidden">
                     <label for="encryptPinInput" class="block text-xs font-bold uppercase tracking-wider text-amber-200 mb-1">
-                        PIN de cifrado (mínimo 4 caracteres)
+                        PIN de cifrado (mínimo 4 dígitos)
                     </label>
                     <input id="encryptPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="Ej. 2026" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-900 border border-amber-400/50 text-white text-sm focus:outline-none focus:border-amber-300">
                 </div>
@@ -459,15 +459,150 @@
 
     <script>
         // =========================================================================
-        // 2. ESTADO DEL JUEGO, SEGURIDAD DE API KEY, PERSONAJES Y VARIABLES
+        // 1. DICCIONARIO DE LAS 75 FRASES NAVIDEÑAS CON HUMOR TICO
+        // =========================================================================
+        const TICO_CHRISTMAS_PHRASES = {
+            // COLUMNA B (1 - 15)
+            1: "¡El uno! Solito como el último tamal que queda en la olla el primero de enero.",
+            2: "¡El dos! Los dos ojitos de la abuela vigilando quién se está robando los bizcochos.",
+            3: "¡El tres! Los tres Reyes Magos pegados en la presa de la General Cañas.",
+            4: "¡El cuatro! Las cuatro patas de la mesa tambaleando por el peso de la pierna de cerdo.",
+            5: "¡El cinco! Cinco minuticos más dice uno antes de levantarse a envolver tamales.",
+            6: "¡El seis! Seis tazas de café chorreado para bajar el atracón de Nochebuena.",
+            7: "¡El siete! La suerte del siete: que le toque el tamal con pasas, aceituna y buen pedazo de carne.",
+            8: "¡El ocho! El bizcocho recién horneado con queso Turrialba para el cafecito de la tarde.",
+            9: "¡El nueve! Nueve posadas rezadas y todavía nadie sabe quién llevó los confites.",
+            10: "¡El diez! Un diez cerrado para la tía que hizo rompope con bastante piquete.",
+            11: "¡El once! Las once de la noche y el chiquito todavía no se duerme esperando al Niño Dios.",
+            12: "¡El doce! Las doce campanadas del treinta y uno: ¡a comer uvas y a sacar las maletas!",
+            13: "¡El trece! Ni martes trece ni nada, hoy la suerte está en este cartón.",
+            14: "¡El catorce! Catorce vueltas dio el tío buscando parqueo cerca del Parque La Sabana.",
+            15: "¡El quince! ¡La niña bonita! Estrenando mudada completa en el Tope Nacional.",
+
+            // COLUMNA I (16 - 30)
+            16: "¡El dieciséis! Dieciséis piñas de tamales repartidas por todo el barrio y todavía sobran.",
+            17: "¡El diecisiete! El viento frío de diciembre que lo deja a uno temblando como gelatina.",
+            18: "¡El dieciocho! Ya es mayor de edad: ya puede hacer fila en el banco para cambiar el aguinaldo.",
+            19: "¡El diecinueve! Diecinueve luces del árbol quemadas y una sola que hace que parpadee todo.",
+            20: "¡El veinte! ¡Vente para acá que ya salieron los chicharrones con yuca!",
+            21: "¡El veintiuno! Veintiún días de diciembre y ya se fue la mitad del aguinaldo en regalos.",
+            22: "¡El veintidós! ¡Los dos patitos! Nadando felices en una olla de aguadulce caliente.",
+            23: "¡El veintitrés! Víspera de Nochebuena: corriendo por la Avenida Central comprando el último regalo.",
+            24: "¡El veinticuatro! ¡Nochebuena! Abrazo de medianoche, tamalito caliente y paz en el hogar.",
+            25: "¡El veinticinco! ¡Feliz Navidad! Todo mundo en pijama recalentando tamales en el sartén.",
+            26: "¡El veintiséis! El día después de Navidad: cuando empieza el verdadero recalentado.",
+            27: "¡El veintisiete! Veintisiete confites de menta en el fondo de la bolsa del regalo.",
+            28: "¡El veintiocho! ¡Día de los Inocentes! No preste plata hoy porque no se la devuelven.",
+            29: "¡El veintinueve! Veintinueve grados en la playa mientras en San José pega el pelo de gato.",
+            30: "¡El treinta! Ya casi se acaba el año y el propósito de hacer dieta quedó para enero.",
+
+            // COLUMNA N (31 - 45)
+            31: "¡El treinta y uno! ¡Año Viejo! Listos para quemar el muñeco y recibir el año nuevo.",
+            32: "¡El treinta y dos! Treinta y dos dientes pelando sonrisa cuando llega el depósito del aguinaldo.",
+            33: "¡El treinta y tres! ¡La edad de Cristo! Y el portalito con el musgo bien acomodado.",
+            34: "¡El treinta y cuatro! Treinta y cuatro veces le preguntaron a la abuela cuál es el secreto del escabeche.",
+            35: "¡El treinta y cinco! Treinta y cinco grados bajo el sol en los toros de Zapote.",
+            36: "¡El treinta y seis! Tres docenas de empanaditas de chiverre volando de la bandeja.",
+            37: "¡El treinta y siete! Treinta y siete primos corriendo por el patio y ninguno hace caso.",
+            38: "¡El treinta y ocho! El número de zapato que pidió y le regalaron tres tallas más grande.",
+            39: "¡El treinta y nueve! Treinta y nueve minutos tratando de desenredar la extensión de luces.",
+            40: "¡El cuarenta! ¡Cuarenta y contando! Pero con el espíritu navideño de un chiquito de cinco.",
+            41: "¡El cuarenta y uno! Cuarenta y un segundos dura el aguinaldo en la cuenta antes de pagar deudas.",
+            42: "¡El cuarenta y dos! Cuarenta y dos vueltas al redondel dio el improvisado antes de que lo agarrara el toro.",
+            43: "¡El cuarenta y tres! Cuarenta y tres mensajes de Feliz Navidad reenviados por WhatsApp.",
+            44: "¡El cuarenta y cuatro! ¡Los dos sillones! Donde cae rendido el abuelo después del almuerzo.",
+            45: "¡El cuarenta y cinco! Cuarenta y cinco minutos de presa para cruzar el puente de la platina.",
+
+            // COLUMNA G (46 - 60)
+            46: "¡El cuarenta y seis! Cuarenta y seis hojas de plátano soasadas listas para armar los tamales.",
+            47: "¡El cuarenta y siete! El susto de ver al toro Malacrianza saltando la barrera en Zapote.",
+            48: "¡El cuarenta y ocho! Cuarenta y ocho horas seguidas sonando villancicos en el supermercado.",
+            49: "¡El cuarenta y nueve! Casi cincuenta, como el precio del kilo de uvas en diciembre.",
+            50: "¡El cincuenta! ¡Medio siglo! La mitad de la partida y aquí nadie grita bingo todavía.",
+            51: "¡El cincuenta y uno! Cincuenta y un manzanas criollas olorosas perfumando toda la sala.",
+            52: "¡El cincuenta y dos! Las cincuenta y dos semanas del año resumidas en una buena cena familiar.",
+            53: "¡El cincuenta y tres! Cincuenta y tres excuses para repetir postre porque estamos en diciembre.",
+            54: "¡El cincuenta y cuatro! Cincuenta y cuatro vueltas de cinta adhesiva en ese regalo imposible de abrir.",
+            55: "¡El cincuenta y cinco! ¡Los dos anzuelos! Pescando el último premio de la noche.",
+            56: "¡El cincuenta y seis! Cincuenta y seis pasos para llegar a la mesa y ya huele a gallo pinto con natilla.",
+            57: "¡El cincuenta y siete! Cincuenta y siete parientes en la foto familiar y siempre sale uno con los ojos cerrados.",
+            58: "¡El cincuenta y ocho! Cincuenta y ocho cohetes reventando a medianoche y los perros escondidos bajo la cama.",
+            59: "¡El cincuenta y nueve! Un minuto para las doce: ¡agarre la copa y pida el deseo!",
+            60: "¡El sesenta! ¡Sesenta cerrado! Como el abrazo apretado de mamá en Nochebuena.",
+
+            // COLUMNA O (61 - 75)
+            61: "¡El sesenta y uno! Sesenta y un frijolitos marcados en el cartón y el corazón a mil por hora.",
+            62: "¡El sesenta y dos! Sesenta y dos años de tradición poniendo el portal con pastorcitos y ovejas.",
+            63: "¡El sesenta y tres! Sesenta y tres cucharadas de azúcar para endulzar el aguadulce con limón.",
+            64: "¡El sesenta y cuatro! Sesenta y cuatro cuadras caminadas en el Festival de la Luz.",
+            65: "¡El sesenta y cinco! ¡La pensión de oro! Ya merece ganar este bingo sin hacer fila.",
+            66: "¡El sesenta y seis! ¡Dos seis bien gorditos! Como los cachetes después de tanto tamal.",
+            67: "¡El sesenta y siete! Sesenta y siete canciones navideñas y todos solo se saben el coro de Burrito Sabanero.",
+            68: "¡El sesenta y ocho! Sesenta y ocho grados de inclinación en la silla después de tres platos de comida.",
+            69: "¡El sesenta y nueve! El número que da vuelta igual que los carros en las rotondas de San José.",
+            70: "¡El setenta! ¡Setenta bien puestos! Y el vecino ya está mirando de reojo su cartón.",
+            71: "¡El setenta y uno! Setenta y un intentos de dieta que arrancan el próximo lunes sin falta.",
+            72: "¡El setenta y dos! Setenta y dos horas de fiesta en los chinamos de Zapote con vigorón y churros.",
+            73: "¡El setenta y tres! Setenta y tres bendiciones para esta familia reunida alrededor de la mesa.",
+            74: "¡El setenta y cuatro! A un pasito del final: ¡revise bien ese cartón que no se le pase ni uno!",
+            75: "¡El setenta y cinco! ¡El techo de la tómbola! La última bola del bingo navideño tico."
+        };
+
+        // =========================================================================
+        // 2. ESTADO DEL JUEGO, SEGURIDAD DE API KEY Y PERSONAJES DE VOZ
         // =========================================================================
         // Nunca se guarda una clave en el código fuente; se administra en tiempo de ejecución.
+        const DEFAULT_ENV_API_KEY = "";
         let runtimeApiKey = "";
         const SESSION_API_KEY_KEY = "bingo_tico_session_api_key";
         const PLAIN_LOCAL_API_KEY = "bingo_tico_plain_api_key";
         const ENCRYPTED_LOCAL_API_KEY = "bingo_tico_encrypted_api_key_v1";
 
         let availableBalls = Array.from({ length: 75 }, (_, i) => i + 1);
+        let calledBalls = [];
+        let autoPlayInterval = null;
+        let isVoiceEnabled = true;
+        let currentPersonaKey = "zapote";
+        let fallbackVoice = null;
+        let audioCtx = null;
+        let currentAudioElement = null;
+        let activeSpeechRequestId = 0;
+
+        // Caché en memoria de audios generados: clave `${persona}_${numero}` -> ObjectURL
+        const ttsAudioCache = new Map();
+
+        // Definición de los 5 personajes costarricenses para Gemini TTS
+        const ANNOUNCER_PERSONAS = {
+            zapote: {
+                label: "🎪 Animador de Zapote",
+                voiceName: "Fenrir",
+                stylePrompt: "Actúa como un animador alegre, festivo y carismático de las fiestas de Zapote en Costa Rica cantando un bingo navideño familiar. Usa tono entusiasta, cálido, con sabor tico y pausas divertidas antes del remate:"
+            },
+            abuela: {
+                label: "👵 Abuela Alcahueta",
+                voiceName: "Sulafat",
+                stylePrompt: "Actúa como una abuelita costarricense muy cariñosa, pícara, dulce y alcahueta animando el bingo navideño de la familia mientras reparte tamales y café. Lee con ternura y humor familiar:"
+            },
+            futbol: {
+                label: "⚽ Narrador de Fútbol Tico",
+                voiceName: "Puck",
+                stylePrompt: "Actúa como un apasionado narrador de fútbol costarricense narrando cada bola del bingo navideño con emoción de estadio, ritmo vibrante y alegría decembrina:"
+            },
+            canero: {
+                label: "😒 El Cañero (Grinch Tico)",
+                voiceName: "Algenib",
+                stylePrompt: "Actúa como El Cañero, un personaje tico cascarrabias, sarcástico y quejumbroso pero simpático al que pusieron a cantar el bingo navideño a regañadientes. Habla con tono grave, rasposo, rezongando de las presas y del gasto de plata pero sacando risas:"
+            },
+            semental: {
+                label: "🌹 El Semental (Pelando el Ojo)",
+                voiceName: "Charon",
+                stylePrompt: "Actúa como El Semental de Pelando el Ojo, un galán costarricense exageradamente teatral, seductor, dramático y cómico de radionovela presentando cada número del bingo navideño con voz profunda, pausas dramáticas y picardía familiar:"
+            }
+        };
+
+        // =========================================================================
+        // 3. INICIALIZACIÓN VISUAL Y DEL TABLERO
+        // =========================================================================
         window.onload = async function() {
             initChristmasLights();
             initSnowflakes();
@@ -477,15 +612,119 @@
             await restoreApiKeyOnLoad();
         };
 
+        function initChristmasLights() {
+            const container = document.getElementById('christmasLights');
+            if (!container) return;
+            const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#ec4899'];
+            const count = Math.min(28, Math.max(12, Math.floor(window.innerWidth / 45)));
+            container.innerHTML = '';
+
+            for (let i = 0; i < count; i++) {
+                const bulb = document.createElement('div');
+                const color = colors[i % colors.length];
+                bulb.className = 'light-bulb shrink-0';
+                bulb.style.backgroundColor = color;
+                bulb.style.color = color;
+                bulb.style.animationDelay = `${(i % 5) * 0.35}s`;
+                container.appendChild(bulb);
+            }
+        }
+
+        function initSnowflakes() {
+            const symbols = ['❄️', '✨', '🎄', '⭐'];
+            for (let i = 0; i < 18; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = symbols[i % symbols.length];
+                flake.style.left = `${Math.random() * 100}vw`;
+                flake.style.fontSize = `${12 + Math.random() * 14}px`;
+                flake.style.animationDuration = `${10 + Math.random() * 14}s`;
+                flake.style.animationDelay = `${Math.random() * 10}s`;
+                document.body.appendChild(flake);
+            }
+        }
+
+        function getLetterForNumber(num) {
+            if (num <= 15) return 'B';
+            if (num <= 30) return 'I';
+            if (num <= 45) return 'N';
+            if (num <= 60) return 'G';
+            return 'O';
+        }
+
+        function getColorClassForLetter(letter) {
+            const map = {
+                B: 'text-red-600',
+                I: 'text-green-600',
+                N: 'text-amber-600',
+                G: 'text-blue-600',
+                O: 'text-purple-600'
+            };
+            return map[letter] || 'text-red-600';
+        }
+
+        function buildMasterBoard() {
+            const board = document.getElementById('masterBoard');
+            board.innerHTML = '';
+
+            const rows = [
+                { letter: 'B', start: 1, end: 15, badgeBg: 'bg-red-600 border-red-300' },
+                { letter: 'I', start: 16, end: 30, badgeBg: 'bg-green-600 border-green-300' },
+                { letter: 'N', start: 31, end: 45, badgeBg: 'bg-amber-600 border-amber-300' },
+                { letter: 'G', start: 46, end: 60, badgeBg: 'bg-blue-600 border-blue-300' },
+                { letter: 'O', start: 61, end: 75, badgeBg: 'bg-purple-600 border-purple-300' }
+            ];
+
+            rows.forEach(row => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-emerald-900/45 p-2 rounded-2xl border border-emerald-800/80';
+
+                // Letra de encabezado de fila
+                const header = document.createElement('div');
+                header.className = `${row.badgeBg} border-2 text-white font-display font-extrabold text-xl sm:text-2xl w-full sm:w-12 h-9 sm:h-11 rounded-xl flex items-center justify-center shrink-0 shadow`;
+                header.textContent = row.letter;
+                rowDiv.appendChild(header);
+
+                // Grid de 15 números por fila
+                const numsGrid = document.createElement('div');
+                numsGrid.className = 'grid grid-cols-5 sm:grid-cols-15 gap-1.5 flex-1';
+                numsGrid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(34px, 1fr))';
+
+                for (let n = row.start; n <= row.end; n++) {
+                    const cell = document.createElement('button');
+                    cell.id = `cell-${n}`;
+                    cell.type = 'button';
+                    cell.textContent = n;
+                    cell.onclick = () => inspectNumber(n);
+                    cell.className = 'board-cell h-9 sm:h-10 rounded-lg bg-emerald-950/90 border border-emerald-700/70 text-emerald-200/75 text-xs sm:text-sm font-bold flex items-center justify-center hover:border-amber-300 cursor-pointer select-none';
+                    numsGrid.appendChild(cell);
+                }
+
+                rowDiv.appendChild(numsGrid);
+                board.appendChild(rowDiv);
+            });
+        }
+
         // =========================================================================
         // 3B. GESTIÓN SEGURA DE API KEY (MEMORIA, LOCALSTORAGE Y AES-GCM CON PIN)
         // =========================================================================
         function getActiveApiKey() {
-            return (typeof apiKey === "string" && apiKey.trim()) ? apiKey.trim() : runtimeApiKey.trim();
+            if (typeof DEFAULT_ENV_API_KEY === "string" && DEFAULT_ENV_API_KEY.trim()) {
+                return DEFAULT_ENV_API_KEY.trim();
+            }
+            return runtimeApiKey.trim();
+        }
+
+        function isWebCryptoAvailable() {
+            return Boolean(window.crypto && window.crypto.subtle);
         }
 
         function hasEncryptedKeyStored() {
-            return Boolean(localStorage.getItem(ENCRYPTED_LOCAL_API_KEY));
+            try {
+                return Boolean(localStorage.getItem(ENCRYPTED_LOCAL_API_KEY));
+            } catch (e) {
+                return false;
+            }
         }
 
         function refreshVoiceModeUI() {
@@ -551,8 +790,8 @@
         }
 
         async function encryptApiKeyWithPin(plainKey, pin) {
-            if (!window.crypto || !window.crypto.subtle) {
-                throw new Error("Web Crypto API no disponible en este contexto.");
+            if (!isWebCryptoAvailable()) {
+                throw new Error("El cifrado con PIN requiere abrir la página por HTTPS o localhost (no file://).");
             }
             const encoder = new TextEncoder();
             const salt = window.crypto.getRandomValues(new Uint8Array(16));
@@ -573,8 +812,8 @@
         }
 
         async function decryptApiKeyWithPin(payloadJson, pin) {
-            if (!window.crypto || !window.crypto.subtle) {
-                throw new Error("Web Crypto API no disponible en este contexto.");
+            if (!isWebCryptoAvailable()) {
+                throw new Error("Web Crypto API no está disponible en este contexto (file://).");
             }
             const parsed = JSON.parse(payloadJson);
             const salt = base64ToBytes(parsed.salt);
@@ -628,6 +867,17 @@
             unlockError.classList.add('hidden');
             feedback.classList.add('hidden');
 
+            // Avisar si Web Crypto no está disponible (ej. apertura directa con file://)
+            const encryptedRadio = document.getElementById('encryptedModeRadio');
+            const encryptedDesc = document.getElementById('encryptedModeDesc');
+            if (!isWebCryptoAvailable()) {
+                encryptedRadio.disabled = true;
+                encryptedDesc.textContent = 'No disponible al abrir archivo directo (file://). Use "Solo esta sesión" o "Recordar en este navegador".';
+            } else {
+                encryptedRadio.disabled = false;
+                encryptedDesc.textContent = 'Se cifra en el navegador con tu PIN de 4+ dígitos usando Web Crypto API.';
+            }
+
             const unlockSection = document.getElementById('unlockPinSection');
             if (hasEncryptedKeyStored() && !getActiveApiKey()) {
                 unlockSection.classList.remove('hidden');
@@ -654,7 +904,7 @@
         function updatePinFieldVisibility() {
             const selected = document.querySelector('input[name="storageMode"]:checked');
             const pinWrapper = document.getElementById('encryptPinWrapper');
-            if (selected && selected.value === 'encrypted') {
+            if (selected && selected.value === 'encrypted' && isWebCryptoAvailable()) {
                 pinWrapper.classList.remove('hidden');
             } else {
                 pinWrapper.classList.add('hidden');
@@ -679,24 +929,25 @@
             }
 
             if (mode === 'encrypted' && pin.length < 4) {
-                showApiKeyFeedback('Ingrese un PIN de al menos 4 caracteres para cifrar su clave.', true);
+                showApiKeyFeedback('Ingrese un PIN de al menos 4 dígitos para cifrar su clave.', true);
                 return;
             }
 
             try {
-                // Limpiar almacenamientos previos antes de guardar en el modo elegido
-                sessionStorage.removeItem(SESSION_API_KEY_KEY);
-                localStorage.removeItem(PLAIN_LOCAL_API_KEY);
-                localStorage.removeItem(ENCRYPTED_LOCAL_API_KEY);
+                try {
+                    sessionStorage.removeItem(SESSION_API_KEY_KEY);
+                    localStorage.removeItem(PLAIN_LOCAL_API_KEY);
+                    localStorage.removeItem(ENCRYPTED_LOCAL_API_KEY);
+                } catch (storageErr) {}
 
                 runtimeApiKey = rawKey;
                 ttsAudioCache.clear();
 
                 if (mode === 'session') {
-                    sessionStorage.setItem(SESSION_API_KEY_KEY, rawKey);
+                    try { sessionStorage.setItem(SESSION_API_KEY_KEY, rawKey); } catch (e) {}
                     showToast('🔑 API Key activa solo para esta sesión.');
                 } else if (mode === 'local') {
-                    localStorage.setItem(PLAIN_LOCAL_API_KEY, rawKey);
+                    try { localStorage.setItem(PLAIN_LOCAL_API_KEY, rawKey); } catch (e) {}
                     showToast('💾 API Key guardada en este navegador.');
                 } else if (mode === 'encrypted') {
                     const encryptedPayload = await encryptApiKeyWithPin(rawKey, pin);
@@ -707,7 +958,7 @@
                 refreshVoiceModeUI();
                 closeApiKeyModal();
             } catch (err) {
-                showApiKeyFeedback('No se pudo guardar la clave de forma segura en este navegador.', true);
+                showApiKeyFeedback(err.message || 'No se pudo guardar la clave en este navegador.', true);
             }
         }
 
@@ -735,13 +986,13 @@
                     throw new Error("Clave vacía");
                 }
                 runtimeApiKey = decrypted.trim();
-                sessionStorage.setItem(SESSION_API_KEY_KEY, runtimeApiKey);
+                try { sessionStorage.setItem(SESSION_API_KEY_KEY, runtimeApiKey); } catch (e) {}
                 ttsAudioCache.clear();
                 refreshVoiceModeUI();
                 showToast('🔓 API Key desbloqueada. ¡Voz IA de Gemini lista!');
                 closeApiKeyModal();
             } catch (err) {
-                errorEl.textContent = 'PIN incorrecto o datos dañados. Intente de nuevo.';
+                errorEl.textContent = 'PIN incorrecto o contexto no seguro. Intente de nuevo.';
                 errorEl.classList.remove('hidden');
             }
         }
@@ -808,15 +1059,19 @@
                 window.speechSynthesis.cancel();
             }
             setSpeakingVisualState(false);
+        }
+
         function setSpeakingVisualState(isSpeaking, modeLabel = null) {
             const indicator = document.getElementById('speakingIndicator');
             const badge = document.getElementById('voiceStatusBadge');
-            if (isSpeaking) {
-                indicator.classList.remove('hidden');
-                indicator.classList.add('flex');
-            } else {
-                indicator.classList.add('hidden');
-                indicator.classList.remove('flex');
+            if (indicator) {
+                if (isSpeaking) {
+                    indicator.classList.remove('hidden');
+                    indicator.classList.add('flex');
+                } else {
+                    indicator.classList.add('hidden');
+                    indicator.classList.remove('flex');
+                }
             }
 
             const resolvedLabel = modeLabel || (getActiveApiKey() ? "✨ Voz Gemini IA" : "🗣️ Voz Local");
@@ -855,13 +1110,13 @@
             view.setUint32(4, 36 + dataSize, true);
             writeString(8, 'WAVE');
             writeString(12, 'fmt ');
-            view.setUint32(16, 16, true); // PCM chunk size
-            view.setUint16(20, 1, true);  // Audio format 1 = PCM
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
             view.setUint16(22, numChannels, true);
             view.setUint32(24, sampleRate, true);
             view.setUint32(28, byteRate, true);
             view.setUint16(32, blockAlign, true);
-            view.setUint16(34, 16, true); // Bits per sample
+            view.setUint16(34, 16, true);
             writeString(36, 'data');
             view.setUint32(40, dataSize, true);
 
@@ -947,7 +1202,7 @@
             };
             utterance.onend = utterance.onerror = () => {
                 if (requestId === activeSpeechRequestId) {
-                    setSpeakingVisualState(false, "✨ Voz Gemini IA");
+                    setSpeakingVisualState(false, getActiveApiKey() ? "✨ Voz Gemini IA" : "🗣️ Voz Local");
                 }
             };
 
@@ -968,20 +1223,18 @@
                 return;
             }
 
-            // 1. Verificar si ya tenemos el audio en caché para reproducción inmediata
+            // Verificar si ya tenemos el audio en caché para reproducción inmediata
             if (cacheKey && ttsAudioCache.has(cacheKey)) {
                 playAudioUrl(ttsAudioCache.get(cacheKey), requestId, spokenText);
                 return;
             }
 
-            // Mostrar estado de carga mientras Gemini genera la voz natural
             setSpeakingVisualState(true, "⏳ Preparando voz IA...");
 
             try {
                 const fullPrompt = `${persona.stylePrompt}\n"${spokenText}"`;
                 const audioUrl = await fetchGeminiTTSWithRetry(fullPrompt, persona.voiceName);
 
-                // Si el usuario sacó otra bola o silenció mientras cargaba, abortar
                 if (requestId !== activeSpeechRequestId || !isVoiceEnabled) return;
 
                 if (cacheKey) {
@@ -990,7 +1243,6 @@
 
                 playAudioUrl(audioUrl, requestId, spokenText);
             } catch (error) {
-                // Fallback transparente a Web Speech API si hay problema de red, cuota o clave inválida
                 if (requestId === activeSpeechRequestId && isVoiceEnabled) {
                     speakWithBrowserFallback(spokenText, requestId);
                 }
@@ -1061,8 +1313,7 @@
                 ensureAudioContext();
                 const now = audioCtx.currentTime;
 
-                // Cascabel / campana navideña rápida + pop de bola
-                const notes = [523.25, 659.25, 783.99, 1046.50]; // Do5, Mi5, Sol5, Do6
+                const notes = [523.25, 659.25, 783.99, 1046.50];
                 notes.forEach((freq, idx) => {
                     const osc = audioCtx.createOscillator();
                     const gain = audioCtx.createGain();
@@ -1078,16 +1329,13 @@
                     osc.start(now + idx * 0.055);
                     osc.stop(now + idx * 0.055 + 0.25);
                 });
-            } catch (e) {
-                // Ignorar si el navegador bloquea audio sin interacción previa
-            }
+            } catch (e) {}
         }
 
         function playVictoryFanfare() {
             try {
                 ensureAudioContext();
                 const now = audioCtx.currentTime;
-                // Melodía festiva estilo "Jingle Bells" / Fanfarria
                 const melody = [
                     { f: 659.25, t: 0.0, d: 0.15 },
                     { f: 659.25, t: 0.18, d: 0.15 },
@@ -1133,7 +1381,6 @@
 
             playDrawSound();
 
-            // Elegir bola aleatoria de las disponibles
             const randomIndex = Math.floor(Math.random() * availableBalls.length);
             const drawnNumber = availableBalls.splice(randomIndex, 1)[0];
             calledBalls.push(drawnNumber);
@@ -1145,14 +1392,13 @@
             const letter = getLetterForNumber(num);
             const phrase = TICO_CHRISTMAS_PHRASES[num];
 
-            // Actualizar esfera principal
             const ballEl = document.getElementById('currentBall');
             const letterEl = document.getElementById('ballLetter');
             const numberEl = document.getElementById('ballNumber');
             const phraseEl = document.getElementById('ballPhrase');
 
             ballEl.className = `bingo-ball ball-ring-${letter} w-40 h-40 sm:w-48 sm:h-48 rounded-full flex flex-col items-center justify-center my-2 select-none`;
-            void ballEl.offsetWidth; // Reiniciar animación CSS
+            void ballEl.offsetWidth;
             ballEl.classList.add('pop-anim');
 
             letterEl.textContent = letter;
@@ -1160,29 +1406,22 @@
             numberEl.textContent = num;
             phraseEl.textContent = phrase;
 
-            // Habilitar botón de repetir
             document.getElementById('repeatBtn').disabled = false;
-
-            // Actualizar contador
             document.getElementById('counterBadge').textContent = `Bolas: ${calledBalls.length} / 75`;
 
-            // Actualizar celdas del tablero maestro
             document.querySelectorAll('.board-cell.latest').forEach(el => el.classList.remove('latest'));
             const targetCell = document.getElementById(`cell-${num}`);
             if (targetCell) {
                 targetCell.classList.add('called', 'latest');
             }
 
-            // Actualizar historial de últimas 5 bolas
             renderRecentHistory();
 
-            // Leer en voz alta con Gemini TTS expresivo
             if (shouldSpeak) {
                 const cacheKey = `${currentPersonaKey}_${num}`;
                 speakExpressiveCall(`¡Atención! ¡Letra ${letter}, número ${num}! ${phrase}`, cacheKey);
             }
 
-            // Si se acabaron las bolas, deshabilitar botón
             if (availableBalls.length === 0) {
                 const drawBtn = document.getElementById('drawBtn');
                 drawBtn.disabled = true;
@@ -1273,7 +1512,8 @@
         }
 
         function stopAutoPlay() {
-            document.getElementById('autoPlayCheck').checked = false;
+            const check = document.getElementById('autoPlayCheck');
+            if (check) check.checked = false;
             if (autoPlayInterval) {
                 clearInterval(autoPlayInterval);
                 autoPlayInterval = null;
@@ -1297,7 +1537,6 @@
             availableBalls = Array.from({ length: 75 }, (_, i) => i + 1);
             calledBalls = [];
 
-            // Resetear UI principal
             const ballEl = document.getElementById('currentBall');
             ballEl.className = 'bingo-ball ball-ring-B w-40 h-40 sm:w-48 sm:h-48 rounded-full flex flex-col items-center justify-center my-2 select-none';
             document.getElementById('ballLetter').textContent = '🎄';
@@ -1311,7 +1550,6 @@
             drawBtn.classList.remove('opacity-50', 'cursor-not-allowed');
             document.getElementById('repeatBtn').disabled = true;
 
-            // Limpiar tablero maestro
             document.querySelectorAll('.board-cell').forEach(cell => {
                 cell.classList.remove('called', 'latest');
             });
@@ -1330,7 +1568,6 @@
             launchConfetti();
             speakExpressiveCall('¡BINGO! ¡BINGO! ¡Tenemos ganador en la casa! ¡Que suenen las panderetas y traigan el rompope para revisar ese cartón!');
 
-            // Llenar resumen de bolas en el modal
             document.getElementById('modalCount').textContent = calledBalls.length;
             const formatted = calledBalls
                 .slice()
