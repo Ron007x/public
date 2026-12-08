@@ -166,9 +166,14 @@
 
             <!-- Controles de Audio, Personaje IA y Auto-Juego -->
             <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-emerald-900/75 p-2.5 sm:p-3 rounded-xl border border-emerald-700/60">
+                <button id="openApiKeyBtn" onclick="openApiKeyModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold text-xs sm:text-sm transition cursor-pointer" title="Configurar o desbloquear tu API Key de Gemini">
+                    <span>🔑</span>
+                    <span id="apiKeyBtnLabel">Configurar Voz IA</span>
+                </button>
+
                 <button id="toggleVoiceBtn" onclick="toggleVoice()" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-amber-200 font-semibold text-xs sm:text-sm transition cursor-pointer" title="Activar o silenciar locutor">
                     <span id="voiceIcon">🔊</span>
-                    <span id="voiceLabel">Voz IA Activa</span>
+                    <span id="voiceLabel">Voz Activa</span>
                 </button>
 
                 <!-- Selector de Estilo de Locutor (Gemini TTS Personas) -->
@@ -207,8 +212,8 @@
                     
                     <!-- Contador superior y Estado del Locutor -->
                     <div class="w-full flex justify-between items-center text-xs sm:text-sm font-bold text-amber-200/90 mb-4 px-1">
-                        <span id="voiceStatusBadge" class="bg-red-700/85 border border-red-400/40 px-3 py-1 rounded-full flex items-center gap-1.5">
-                            <span>✨ Voz Gemini IA</span>
+                        <span id="voiceStatusBadge" class="bg-emerald-900/90 border border-emerald-500/40 px-3 py-1 rounded-full flex items-center gap-1.5">
+                            <span>🗣️ Voz Local</span>
                         </span>
                         <span id="counterBadge" class="bg-emerald-800/90 border border-emerald-500/40 px-3 py-1 rounded-full">
                             Bolas: 0 / 75
@@ -345,6 +350,108 @@
         </div>
     </div>
 
+    <!-- Modal Seguro para Configurar / Desbloquear API Key de Gemini -->
+    <div id="apiKeyModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-emerald-950 border-2 border-amber-400 rounded-3xl max-w-lg w-full p-5 sm:p-7 text-left shadow-2xl">
+            <div class="flex items-center justify-between gap-2 mb-2">
+                <h3 class="font-display text-2xl font-bold text-amber-300 flex items-center gap-2">
+                    <span>🔑</span>
+                    <span>Configurar Voz IA (Gemini)</span>
+                </h3>
+                <button onclick="closeApiKeyModal()" class="text-emerald-200 hover:text-white text-xl font-bold px-2 cursor-pointer" aria-label="Cerrar">✕</button>
+            </div>
+
+            <p class="text-emerald-100/90 text-xs sm:text-sm mb-4 leading-relaxed">
+                Tu clave nunca queda escrita en el código fuente. Si no configuras una clave o si falla la red, el juego usa automáticamente la <strong>Voz Local del navegador</strong>.
+            </p>
+
+            <!-- Bloque para desbloquear clave cifrada guardada con PIN -->
+            <div id="unlockPinSection" class="hidden bg-amber-500/15 border border-amber-400/50 rounded-2xl p-4 mb-4">
+                <p class="text-xs sm:text-sm font-bold text-amber-300 mb-2">
+                    🔒 Hay una API Key cifrada guardada en este navegador
+                </p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="unlockPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="Ingrese su PIN" class="flex-1 px-3.5 py-2.5 rounded-xl bg-emerald-900 border border-amber-400/40 text-white text-sm focus:outline-none focus:border-amber-300">
+                    <button type="button" onclick="unlockEncryptedApiKey()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold text-sm cursor-pointer">
+                        🔓 Desbloquear
+                    </button>
+                </div>
+                <p id="unlockPinError" class="text-xs text-red-300 font-semibold mt-1.5 hidden"></p>
+            </div>
+
+            <!-- Formulario para ingresar o actualizar API Key -->
+            <div class="space-y-3.5">
+                <div>
+                    <label for="apiKeyInput" class="block text-xs font-bold uppercase tracking-wider text-amber-200 mb-1">
+                        API Key de Gemini
+                    </label>
+                    <div class="relative flex items-center">
+                        <input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="AIzaSy..." class="w-full pr-12 px-3.5 py-2.5 rounded-xl bg-emerald-900 border border-emerald-700 text-white text-sm focus:outline-none focus:border-amber-400">
+                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 text-emerald-200 hover:text-amber-300 text-sm px-1.5 cursor-pointer" title="Mostrar u ocultar clave">
+                            👁️
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-amber-200 mb-1.5">
+                        Modo de guardado en este navegador
+                    </label>
+                    <div class="grid grid-cols-1 gap-2 text-xs sm:text-sm">
+                        <label class="flex items-start gap-2.5 bg-emerald-900/70 hover:bg-emerald-900 p-2.5 rounded-xl border border-emerald-700/70 cursor-pointer">
+                            <input type="radio" name="storageMode" value="session" checked onchange="updatePinFieldVisibility()" class="mt-1 accent-amber-400">
+                            <div>
+                                <span class="font-bold text-white">Solo esta sesión (Memoria)</span>
+                                <p class="text-xs text-emerald-200/80">Se borra al cerrar la pestaña. Ideal para partidas rápidas.</p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start gap-2.5 bg-emerald-900/70 hover:bg-emerald-900 p-2.5 rounded-xl border border-emerald-700/70 cursor-pointer">
+                            <input type="radio" name="storageMode" value="encrypted" onchange="updatePinFieldVisibility()" class="mt-1 accent-amber-400">
+                            <div>
+                                <span class="font-bold text-amber-300">Guardada y cifrada con PIN (AES-GCM)</span>
+                                <p class="text-xs text-emerald-200/80">Se cifra en el navegador con tu PIN usando Web Crypto API.</p>
+                            </div>
+                        </label>
+
+                        <label class="flex items-start gap-2.5 bg-emerald-900/70 hover:bg-emerald-900 p-2.5 rounded-xl border border-emerald-700/70 cursor-pointer">
+                            <input type="radio" name="storageMode" value="local" onchange="updatePinFieldVisibility()" class="mt-1 accent-amber-400">
+                            <div>
+                                <span class="font-bold text-white">Recordar en este navegador</span>
+                                <p class="text-xs text-emerald-200/80">Queda guardada localmente sin PIN en este equipo.</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Campo de PIN cuando se elige cifrado AES-GCM -->
+                <div id="encryptPinWrapper" class="hidden">
+                    <label for="encryptPinInput" class="block text-xs font-bold uppercase tracking-wider text-amber-200 mb-1">
+                        PIN de cifrado (mínimo 4 caracteres)
+                    </label>
+                    <input id="encryptPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="Ej. 2026" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-900 border border-amber-400/50 text-white text-sm focus:outline-none focus:border-amber-300">
+                </div>
+
+                <p id="apiKeyModalFeedback" class="text-xs font-semibold text-amber-300 hidden"></p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-6 pt-4 border-t border-emerald-800">
+                <button type="button" onclick="clearSavedApiKey()" class="py-2.5 px-4 rounded-xl bg-red-950 hover:bg-red-900 border border-red-500/50 text-red-200 font-bold text-xs sm:text-sm cursor-pointer">
+                    🗑️ Borrar clave
+                </button>
+
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeApiKeyModal()" class="py-2.5 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm cursor-pointer">
+                        Cancelar
+                    </button>
+                    <button type="button" onclick="saveApiKeyConfiguration()" class="py-2.5 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs sm:text-sm shadow-md cursor-pointer">
+                        💾 Guardar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast / Notificación flotante -->
     <div id="toastMsg" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-amber-400 text-emerald-950 font-bold px-5 py-2.5 rounded-full shadow-xl text-sm opacity-0 pointer-events-none transition-opacity duration-300">
         Mensaje
@@ -352,226 +459,310 @@
 
     <script>
         // =========================================================================
-        // 1. DICCIONARIO DE LAS 75 FRASES CON HUMOR FAMILIAR TICO Y NAVIDEÑO
+        // 2. ESTADO DEL JUEGO, SEGURIDAD DE API KEY, PERSONAJES Y VARIABLES
         // =========================================================================
-        const TICO_CHRISTMAS_PHRASES = {
-            1: "¡El primero de la fila! Como el primer tamal que se destapa antes de que estén listos.",
-            2: "¡El patito en el portal! Cuidado pisa el musgo del pasito.",
-            3: "¡Los tres Reyes Magos! Melchor, Gaspar y Baltasar pegados en la presa de la General Cañas.",
-            4: "¡Las cuatro patas de la mesa donde ya no cabe ni un plato más de pierna de cerdo!",
-            5: "¡Cinco deditos para agarrar el tamal bien caliente sin quemarse!",
-            6: "¡Media docena de tamales! Apenas para el desayuno con café chorreado.",
-            7: "¡Los siete colores de las luces del árbol que solo encienden si les da un golpecito!",
-            8: "¡El ocho acostado! Así queda el tío después de dos vasos de rompope.",
-            9: "¡Las nueve noches de rezos del Niño, donde todos van más por el café con bizcocho!",
-            10: "¡El diez perfecto! Como el aguinaldo recién depositado... antes de pagar las deudas.",
-            11: "¡Los once titulares de la Sele jugando mejenga navideña en el patio!",
-            12: "¡Las doce campanadas de Año Nuevo! ¡Alistando las uvas y las maletas para darle la vuelta a la cuadra!",
-            13: "¡El trece de la buena suerte! El que se ganó la rifa del queque navideño.",
-            14: "¡Catorce! Los días que faltan para que se acabe la plata de diciembre.",
-            15: "¡La niña bonita de quince años estrenando mudada el 24 de diciembre!",
-            16: "¡Dieciséis! La edad en que ya le dejan servir rompope... pero del que no tiene piquete.",
-            17: "¡Diecisiete! Los primos que llegaron de sorpresa a la cena sin avisar.",
-            18: "¡Dieciocho! Ya es mayor de edad para amarrar tamales en la cocina.",
-            19: "¡Diecinueve! Los grados de frío en Cartago con estos vientos alisios de diciembre.",
-            20: "¡Veinte! Un billete de veinte mil que se desaparece en dos vueltas en Zapote.",
-            21: "¡Veintiuno! ¡Blackjack navideño! Si lo tiene, ya va ganando.",
-            22: "¡Los dos patitos! Cuac, cuac, nadando en la fuente del portal.",
-            23: "¡Veintitrés! La víspera de Nochebuena, cuando todo mundo corre en el súper por lo que faltó.",
-            24: "¡Veinticuatro de diciembre! ¡Nochebuena! ¡A abrazar a la familia y abrir regalos!",
-            25: "¡Veinticinco! ¡Feliz Navidad! ¡Ya nació el Niñito y toca recalentado de tamales!",
-            26: "¡Veintiséis! El día de los toros a la tica en Zapote. ¡Puerta, puerta!",
-            27: "¡Veintisiete! Los minutos buscando parqueo cerca del Festival de la Luz.",
-            28: "¡Veintiocho! Día de los Santos Inocentes... ¡No le preste plata a nadie hoy!",
-            29: "¡Veintinueve! Casi treinta, buscando qué ponerse para despedir el año.",
-            30: "¡Treinta! ¡Treinta tamales en la olla y todos con aceituna y pasas!",
-            31: "¡Treinta y uno de diciembre! ¡Se va el año viejo, saquen las ollas para hacer bulla!",
-            32: "¡Treinta y dos! Los dientes pelados de la risa con los chistes del abuelo.",
-            33: "¡La edad de Cristo! El protagonista principal del portal.",
-            34: "¡Treinta y cuatro! Los grados de calor en Guanacaste mientras aquí nos congelamos.",
-            35: "¡Treinta y cinco! Talla de pantalón antes de diciembre... porque en enero ya no cierra.",
-            36: "¡Treinta y seis! Tres docenas de empanadas de chiverre recién horneadas.",
-            37: "¡Treinta y siete! La temperatura exacta del aguadulce caliente en noche ventosa.",
-            38: "¡Treinta y ocho! ¡Qué pelón! Se le quemó el arroz con leche por estar viendo el bingo.",
-            39: "¡Treinta y nueve! Casi cuarenta, ¡ya le empieza a gustar el regalo de medias y pañuelos!",
-            40: "¡Los cuarenta! ¡Cuarenta días de lluvias antes de que entraran los vientos navideños!",
-            41: "¡Cuarenta y uno! El que se quedó dormido en el sillón antes de medianoche.",
-            42: "¡Cuarenta y dos! Kilómetros de presa para ir a la playa el 26 de diciembre.",
-            43: "¡Cuarenta y tres! Las veces que han puesto 'El Burrito Sabanero' hoy en la radio.",
-            44: "¡Los dos patitos grandes! ¡Cuarenta y cuatro! ¡A ponerle ganas que ya casi cantan bingo!",
-            45: "¡Cuarenta y cinco! ¡Medio tiempo de la mejenga navideña! Hora de hidratarse con fresco de cas.",
-            46: "¡Cuarenta y seis! Los Rollos de papel de regalo que se gastaron envolviendo una caja.",
-            47: "¡Cuarenta y siete! ¡Qué torta! Se cayó la estrella de la punta del árbol.",
-            48: "¡Cuarenta y ocho! Horas seguidas comiendo tamales: desayuno, almuerzo y cena.",
-            49: "¡Cuarenta y nueve! Casi cincuenta, ¡vaya preparando el grito de Bingo!",
-            50: "¡El cincuentón! ¡Medio siglo! Como las canciones navideñas de los 80 que nunca pasan de moda.",
-            51: "¡Cincuenta y uno! Un pasito más para llevarse el premio de la noche.",
-            52: "¡Cincuenta y dos! Las semanas del año que estuvimos esperando las vacaciones de diciembre.",
-            53: "¡Cincuenta y tres! ¡Pura vida! Sigue girando la tómbola navideña.",
-            54: "¡Cincuenta y cuatro! Las luces quemadas de la serie que hay que revisar una por una.",
-            55: "¡Los dos cinco! ¡Cincuenta y cinco! ¡Choque esos cinco con el de la par!",
-            56: "¡Cincuenta y seis! Los manzanas y uvas que trajeron para decorar la mesa.",
-            57: "¡Cincuenta y siete! ¡Ojo al Cristo que es de plata! Revise bien ese cartón.",
-            58: "¡Cincuenta y ocho! Los minutos que dura la tía despidiéndose en el portón.",
-            59: "¡Cincuenta y nueve! Un minuto para las doce... ¡Faltan cinco pa' las doce!",
-            60: "¡El sesentón! ¡Sesenta! Ya pide cafecito con pan dulce para aguantar la noche.",
-            61: "¡Sesenta y uno! El vecino tirando bombetas desde noviembre.",
-            62: "¡Sesenta y dos! ¡Qué salvada! Ese número sí lo tenía en la esquina.",
-            63: "¡Sesenta y tres! Los confites de menta que siempre sobran en la piñata.",
-            64: "¡Sesenta y cuatro! Casi se llena ese cartón, ¡no se duerma en los laureles!",
-            65: "¡Sesenta y cinco! ¡Pensión de oro! Ya no tiene que madrugar en enero.",
-            66: "¡Los dos seis! ¡Sesenta y seis! ¡Doble alegría navideña en la sala!",
-            67: "¡Sesenta y siete! Las fotos que toma la mamá antes de dejar tocar la comida.",
-            68: "¡Sesenta y ocho! ¡Uy, qué susto! Un improvisado brincando la barrera en Zapote.",
-            69: "¡Sesenta y nueve! Arriba y abajo, como los precios en la cuesta de enero.",
-            70: "¡El setentón! ¡Setenta! Con toda la experiencia de haber jugado mil bingos de turno.",
-            71: "¡Setenta y uno! Ya casi se vacía la tómbola, ¡póngase vivo!",
-            72: "¡Setenta y dos! Las horas que dura el recalentado de pierna de cerdo.",
-            73: "¡Setenta y tres! ¡Qué barbaridad! A más de uno solo le falta una para ganar.",
-            74: "¡Setenta y cuatro! ¡Penúltimo número! ¡El corazón a mil por hora!",
-            75: "¡Setenta y cinco! ¡El último de la tómbola! ¡Cartón lleno o nos vamos a comer tamales!"
-        };
+        // Nunca se guarda una clave en el código fuente; se administra en tiempo de ejecución.
+        let runtimeApiKey = "";
+        const SESSION_API_KEY_KEY = "bingo_tico_session_api_key";
+        const PLAIN_LOCAL_API_KEY = "bingo_tico_plain_api_key";
+        const ENCRYPTED_LOCAL_API_KEY = "bingo_tico_encrypted_api_key_v1";
 
-        // =========================================================================
-        // 2. ESTADO DEL JUEGO, PERSONAJES GEMINI TTS Y VARIABLES GLOBALES
-        // =========================================================================
-        const apiKey = ""; // La plataforma inyecta la clave en tiempo de ejecución
         let availableBalls = Array.from({ length: 75 }, (_, i) => i + 1);
-        let calledBalls = [];
-        let isVoiceEnabled = true;
-        let autoPlayInterval = null;
-        let fallbackVoice = null;
-        let audioCtx = null;
-        let currentAudioElement = null;
-        let activeSpeechRequestId = 0;
-
-        // Caché en memoria de audios WAV generados (clave: "persona_numero") para repetición instantánea
-        const ttsAudioCache = new Map();
-
-        // Configuración de personalidades del locutor tico navideño
-        const ANNOUNCER_PERSONAS = {
-            zapote: {
-                label: "🎪 Animador de Zapote",
-                voiceName: "Fenrir", // Voz enérgica, expresiva y festiva
-                stylePrompt: "Actúa como un animador carismático, súper alegre y bullicioso de las fiestas de Zapote en Costa Rica en plena Navidad. Habla con acento costarricense natural, mucha energía, emoción festiva, pausas dramáticas antes del número y una sonrisa en la voz. Lee exactamente esto en voz alta:"
-            },
-            abuela: {
-                label: "👵 Abuela Alcahueta",
-                voiceName: "Sulafat", // Voz cálida, dulce y familiar
-                stylePrompt: "Actúa como una abuelita costarricense súper cariñosa, alcahueta, pícara y divertida jugando bingo con sus nietos en Nochebuena mientras reparte tamales y rompope. Habla con dulzura, tono familiar tico y picardía navideña. Lee exactamente esto en voz alta:"
-            },
-            futbol: {
-                label: "⚽ Narrador de Fútbol Tico",
-                voiceName: "Puck", // Voz dinámica, rápida y entusiasta
-                stylePrompt: "Actúa como un apasionado narrador deportivo costarricense narrando la final del campeonato en diciembre, con mucha emoción, ritmo vibrante y entusiasmo como si cantara un gol navideño. Lee exactamente esto en voz alta:"
-            },
-            canero: {
-                label: "😒 El Cañero (Grinch Tico)",
-                voiceName: "Algenib", // Voz grave, rasposa y gruñona
-                stylePrompt: "Actúa como 'El Cañero', el famoso personaje amargado, gruñón, cínico y sarcástico de Costa Rica en plena Navidad. Habla con voz grave, rasposa, pesada, quejándote con humor seco de las presas, del gasto de plata, del viento y de tener que cantar este bingo, pero con ese humor tico ácido que da risa. Lee exactamente esto en voz alta con tono amargado y sarcástico:"
-            },
-            semental: {
-                label: "🌹 El Semental (Pelando el Ojo)",
-                voiceName: "Charon", // Voz profunda, resonante y teatral de galán
-                stylePrompt: "Actúa como 'El Semental' del programa humorístico tico Pelando el Ojo: un galán exagerado, teatral, dramático, seductor y grandilocuente, con voz profunda de locutor de radionovela y galán irresistible. Haz pausas dramáticas, suspira con pasión y canta el número como si estuvieras conquistando a toda la sala en Navidad. Lee exactamente esto en voz alta con máximo dramatismo de galán:"
-            }
-        };
-
-        let currentPersonaKey = "zapote";
-
-        const COLUMNS = [
-            { letter: 'B', min: 1, max: 15, color: 'bg-red-600', text: 'text-red-600' },
-            { letter: 'I', min: 16, max: 30, color: 'bg-emerald-600', text: 'text-emerald-600' },
-            { letter: 'N', min: 31, max: 45, color: 'bg-amber-600', text: 'text-amber-600' },
-            { letter: 'G', min: 46, max: 60, color: 'bg-blue-600', text: 'text-blue-600' },
-            { letter: 'O', min: 61, max: 75, color: 'bg-purple-600', text: 'text-purple-600' }
-        ];
-
-        // =========================================================================
-        // 3. INICIALIZACIÓN VISUAL (LUCES, NIEVE, TABLERO Y VOZ FALLBACK)
-        // =========================================================================
-        function getLetterForNumber(num) {
-            if (num <= 15) return 'B';
-            if (num <= 30) return 'I';
-            if (num <= 45) return 'N';
-            if (num <= 60) return 'G';
-            return 'O';
-        }
-
-        function getColorClassForLetter(letter) {
-            const col = COLUMNS.find(c => c.letter === letter);
-            return col ? col.text : 'text-red-600';
-        }
-
-        function initChristmasLights() {
-            const container = document.getElementById('christmasLights');
-            if (!container) return;
-            const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#ec4899'];
-            const count = Math.min(28, Math.max(12, Math.floor(window.innerWidth / 45)));
-            container.innerHTML = '';
-            for (let i = 0; i < count; i++) {
-                const bulb = document.createElement('div');
-                const color = colors[i % colors.length];
-                bulb.className = 'light-bulb';
-                bulb.style.backgroundColor = color;
-                bulb.style.color = color;
-                bulb.style.animationDelay = `${(i % 5) * 0.35}s`;
-                container.appendChild(bulb);
-            }
-        }
-
-        function initSnowflakes() {
-            const symbols = ['❄️', '✨', '🎄', '⭐'];
-            for (let i = 0; i < 18; i++) {
-                const flake = document.createElement('div');
-                flake.className = 'snowflake';
-                flake.textContent = symbols[i % symbols.length];
-                flake.style.left = `${Math.random() * 100}vw`;
-                flake.style.fontSize = `${10 + Math.random() * 12}px`;
-                flake.style.animationDuration = `${10 + Math.random() * 14}s`;
-                flake.style.animationDelay = `${Math.random() * 8}s`;
-                document.body.appendChild(flake);
-            }
-        }
-
-        function buildMasterBoard() {
-            const board = document.getElementById('masterBoard');
-            if (!board) return;
-            board.innerHTML = '';
-
-            COLUMNS.forEach(col => {
-                const row = document.createElement('div');
-                row.className = 'grid grid-cols-16 gap-1 sm:gap-1.5 items-center';
-                row.style.gridTemplateColumns = 'auto repeat(15, minmax(0, 1fr))';
-
-                // Etiqueta de letra (B-I-N-G-O)
-                const letterBadge = document.createElement('div');
-                letterBadge.className = `${col.color} font-display font-extrabold text-white text-sm sm:text-lg w-7 h-7 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shadow-md select-none mr-1`;
-                letterBadge.textContent = col.letter;
-                row.appendChild(letterBadge);
-
-                // 15 números de la fila
-                for (let n = col.min; n <= col.max; n++) {
-                    const cell = document.createElement('button');
-                    cell.id = `cell-${n}`;
-                    cell.type = 'button';
-                    cell.onclick = () => inspectNumber(n);
-                    cell.className = 'board-cell aspect-square rounded-md sm:rounded-lg bg-emerald-900/70 border border-emerald-700/60 text-emerald-200/70 text-[11px] sm:text-sm font-semibold flex items-center justify-center hover:border-amber-400/60 cursor-pointer select-none';
-                    cell.textContent = n;
-                    row.appendChild(cell);
-                }
-
-                board.appendChild(row);
-            });
-        }
-
-        window.onload = function() {
+        window.onload = async function() {
             initChristmasLights();
             initSnowflakes();
             buildMasterBoard();
             resetGame(true);
             initFallbackSpeechSynthesis();
+            await restoreApiKeyOnLoad();
         };
+
+        // =========================================================================
+        // 3B. GESTIÓN SEGURA DE API KEY (MEMORIA, LOCALSTORAGE Y AES-GCM CON PIN)
+        // =========================================================================
+        function getActiveApiKey() {
+            return (typeof apiKey === "string" && apiKey.trim()) ? apiKey.trim() : runtimeApiKey.trim();
+        }
+
+        function hasEncryptedKeyStored() {
+            return Boolean(localStorage.getItem(ENCRYPTED_LOCAL_API_KEY));
+        }
+
+        function refreshVoiceModeUI() {
+            const activeKey = getActiveApiKey();
+            const encryptedExists = hasEncryptedKeyStored();
+            const btnLabel = document.getElementById('apiKeyBtnLabel');
+            const voiceLabel = document.getElementById('voiceLabel');
+
+            if (activeKey) {
+                if (btnLabel) btnLabel.textContent = 'Voz IA Lista';
+                if (voiceLabel) voiceLabel.textContent = isVoiceEnabled ? 'Voz IA Activa' : 'Silenciado';
+                setSpeakingVisualState(Boolean(currentAudioElement), '✨ Voz Gemini IA');
+            } else if (encryptedExists) {
+                if (btnLabel) btnLabel.textContent = '🔒 Desbloquear IA';
+                if (voiceLabel) voiceLabel.textContent = isVoiceEnabled ? 'Voz Local' : 'Silenciado';
+                setSpeakingVisualState(false, '🔒 Clave Bloqueada');
+            } else {
+                if (btnLabel) btnLabel.textContent = 'Configurar Voz IA';
+                if (voiceLabel) voiceLabel.textContent = isVoiceEnabled ? 'Voz Local' : 'Silenciado';
+                setSpeakingVisualState(false, '🗣️ Voz Local');
+            }
+        }
+
+        async function deriveAesKeyFromPin(pin, saltBytes) {
+            const encoder = new TextEncoder();
+            const keyMaterial = await window.crypto.subtle.importKey(
+                "raw",
+                encoder.encode(pin),
+                { name: "PBKDF2" },
+                false,
+                ["deriveKey"]
+            );
+
+            return window.crypto.subtle.deriveKey(
+                {
+                    name: "PBKDF2",
+                    salt: saltBytes,
+                    iterations: 150000,
+                    hash: "SHA-256"
+                },
+                keyMaterial,
+                { name: "AES-GCM", length: 256 },
+                false,
+                ["encrypt", "decrypt"]
+            );
+        }
+
+        function bytesToBase64(bytes) {
+            let binary = "";
+            for (let i = 0; i < bytes.length; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        function base64ToBytes(base64) {
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        async function encryptApiKeyWithPin(plainKey, pin) {
+            if (!window.crypto || !window.crypto.subtle) {
+                throw new Error("Web Crypto API no disponible en este contexto.");
+            }
+            const encoder = new TextEncoder();
+            const salt = window.crypto.getRandomValues(new Uint8Array(16));
+            const iv = window.crypto.getRandomValues(new Uint8Array(12));
+            const aesKey = await deriveAesKeyFromPin(pin, salt);
+
+            const cipherBuffer = await window.crypto.subtle.encrypt(
+                { name: "AES-GCM", iv: iv },
+                aesKey,
+                encoder.encode(plainKey)
+            );
+
+            return JSON.stringify({
+                salt: bytesToBase64(salt),
+                iv: bytesToBase64(iv),
+                data: bytesToBase64(new Uint8Array(cipherBuffer))
+            });
+        }
+
+        async function decryptApiKeyWithPin(payloadJson, pin) {
+            if (!window.crypto || !window.crypto.subtle) {
+                throw new Error("Web Crypto API no disponible en este contexto.");
+            }
+            const parsed = JSON.parse(payloadJson);
+            const salt = base64ToBytes(parsed.salt);
+            const iv = base64ToBytes(parsed.iv);
+            const cipherBytes = base64ToBytes(parsed.data);
+            const aesKey = await deriveAesKeyFromPin(pin, salt);
+
+            const plainBuffer = await window.crypto.subtle.decrypt(
+                { name: "AES-GCM", iv: iv },
+                aesKey,
+                cipherBytes
+            );
+
+            return new TextDecoder().decode(plainBuffer);
+        }
+
+        async function restoreApiKeyOnLoad() {
+            try {
+                const sessionKey = sessionStorage.getItem(SESSION_API_KEY_KEY);
+                if (sessionKey && sessionKey.trim()) {
+                    runtimeApiKey = sessionKey.trim();
+                    refreshVoiceModeUI();
+                    return;
+                }
+
+                const plainLocalKey = localStorage.getItem(PLAIN_LOCAL_API_KEY);
+                if (plainLocalKey && plainLocalKey.trim()) {
+                    runtimeApiKey = plainLocalKey.trim();
+                    refreshVoiceModeUI();
+                    return;
+                }
+            } catch (e) {
+                // Ignorar restricciones de almacenamiento en modos privados estrictos
+            }
+
+            refreshVoiceModeUI();
+        }
+
+        function openApiKeyModal() {
+            const modal = document.getElementById('apiKeyModal');
+            const keyInput = document.getElementById('apiKeyInput');
+            const pinInput = document.getElementById('encryptPinInput');
+            const unlockInput = document.getElementById('unlockPinInput');
+            const unlockError = document.getElementById('unlockPinError');
+            const feedback = document.getElementById('apiKeyModalFeedback');
+
+            keyInput.type = 'password';
+            keyInput.value = getActiveApiKey();
+            pinInput.value = '';
+            unlockInput.value = '';
+            unlockError.classList.add('hidden');
+            feedback.classList.add('hidden');
+
+            const unlockSection = document.getElementById('unlockPinSection');
+            if (hasEncryptedKeyStored() && !getActiveApiKey()) {
+                unlockSection.classList.remove('hidden');
+            } else {
+                unlockSection.classList.add('hidden');
+            }
+
+            updatePinFieldVisibility();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeApiKeyModal() {
+            const modal = document.getElementById('apiKeyModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKeyInput');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        function updatePinFieldVisibility() {
+            const selected = document.querySelector('input[name="storageMode"]:checked');
+            const pinWrapper = document.getElementById('encryptPinWrapper');
+            if (selected && selected.value === 'encrypted') {
+                pinWrapper.classList.remove('hidden');
+            } else {
+                pinWrapper.classList.add('hidden');
+            }
+        }
+
+        function showApiKeyFeedback(msg, isError = false) {
+            const el = document.getElementById('apiKeyModalFeedback');
+            el.textContent = msg;
+            el.className = `text-xs font-semibold ${isError ? 'text-red-300' : 'text-amber-300'}`;
+            el.classList.remove('hidden');
+        }
+
+        async function saveApiKeyConfiguration() {
+            const rawKey = document.getElementById('apiKeyInput').value.trim();
+            const mode = document.querySelector('input[name="storageMode"]:checked')?.value || 'session';
+            const pin = document.getElementById('encryptPinInput').value.trim();
+
+            if (!rawKey) {
+                showApiKeyFeedback('Pegue una API Key válida o use "Borrar clave" para volver a Voz Local.', true);
+                return;
+            }
+
+            if (mode === 'encrypted' && pin.length < 4) {
+                showApiKeyFeedback('Ingrese un PIN de al menos 4 caracteres para cifrar su clave.', true);
+                return;
+            }
+
+            try {
+                // Limpiar almacenamientos previos antes de guardar en el modo elegido
+                sessionStorage.removeItem(SESSION_API_KEY_KEY);
+                localStorage.removeItem(PLAIN_LOCAL_API_KEY);
+                localStorage.removeItem(ENCRYPTED_LOCAL_API_KEY);
+
+                runtimeApiKey = rawKey;
+                ttsAudioCache.clear();
+
+                if (mode === 'session') {
+                    sessionStorage.setItem(SESSION_API_KEY_KEY, rawKey);
+                    showToast('🔑 API Key activa solo para esta sesión.');
+                } else if (mode === 'local') {
+                    localStorage.setItem(PLAIN_LOCAL_API_KEY, rawKey);
+                    showToast('💾 API Key guardada en este navegador.');
+                } else if (mode === 'encrypted') {
+                    const encryptedPayload = await encryptApiKeyWithPin(rawKey, pin);
+                    localStorage.setItem(ENCRYPTED_LOCAL_API_KEY, encryptedPayload);
+                    showToast('🔐 API Key cifrada con AES-GCM y guardada con su PIN.');
+                }
+
+                refreshVoiceModeUI();
+                closeApiKeyModal();
+            } catch (err) {
+                showApiKeyFeedback('No se pudo guardar la clave de forma segura en este navegador.', true);
+            }
+        }
+
+        async function unlockEncryptedApiKey() {
+            const pin = document.getElementById('unlockPinInput').value.trim();
+            const errorEl = document.getElementById('unlockPinError');
+            errorEl.classList.add('hidden');
+
+            if (!pin) {
+                errorEl.textContent = 'Escriba su PIN para desbloquear la clave.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            const encryptedPayload = localStorage.getItem(ENCRYPTED_LOCAL_API_KEY);
+            if (!encryptedPayload) {
+                errorEl.textContent = 'No se encontró ninguna clave cifrada.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const decrypted = await decryptApiKeyWithPin(encryptedPayload, pin);
+                if (!decrypted || !decrypted.trim()) {
+                    throw new Error("Clave vacía");
+                }
+                runtimeApiKey = decrypted.trim();
+                sessionStorage.setItem(SESSION_API_KEY_KEY, runtimeApiKey);
+                ttsAudioCache.clear();
+                refreshVoiceModeUI();
+                showToast('🔓 API Key desbloqueada. ¡Voz IA de Gemini lista!');
+                closeApiKeyModal();
+            } catch (err) {
+                errorEl.textContent = 'PIN incorrecto o datos dañados. Intente de nuevo.';
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        function clearSavedApiKey() {
+            runtimeApiKey = "";
+            ttsAudioCache.clear();
+            try {
+                sessionStorage.removeItem(SESSION_API_KEY_KEY);
+                localStorage.removeItem(PLAIN_LOCAL_API_KEY);
+                localStorage.removeItem(ENCRYPTED_LOCAL_API_KEY);
+            } catch (e) {}
+
+            document.getElementById('apiKeyInput').value = '';
+            document.getElementById('encryptPinInput').value = '';
+            document.getElementById('unlockPinInput').value = '';
+            document.getElementById('unlockPinSection').classList.add('hidden');
+            refreshVoiceModeUI();
+            showToast('🗑️ Clave eliminada. Se usará Voz Local del navegador.');
+            closeApiKeyModal();
+        }
 
         // =========================================================================
         // 4. INTEGRACIÓN CON GEMINI TTS API + FALLBACK WEB SPEECH API
@@ -617,9 +808,7 @@
                 window.speechSynthesis.cancel();
             }
             setSpeakingVisualState(false);
-        }
-
-        function setSpeakingVisualState(isSpeaking, modeLabel = "✨ Voz Gemini IA") {
+        function setSpeakingVisualState(isSpeaking, modeLabel = null) {
             const indicator = document.getElementById('speakingIndicator');
             const badge = document.getElementById('voiceStatusBadge');
             if (isSpeaking) {
@@ -629,8 +818,10 @@
                 indicator.classList.add('hidden');
                 indicator.classList.remove('flex');
             }
+
+            const resolvedLabel = modeLabel || (getActiveApiKey() ? "✨ Voz Gemini IA" : "🗣️ Voz Local");
             if (badge) {
-                badge.innerHTML = `<span>${modeLabel}</span>`;
+                badge.innerHTML = `<span>${resolvedLabel}</span>`;
             }
         }
 
@@ -683,7 +874,12 @@
         }
 
         async function fetchGeminiTTSWithRetry(promptText, voiceName, maxRetries = 2) {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+            const activeKey = getActiveApiKey();
+            if (!activeKey) {
+                throw new Error("No hay API Key de Gemini configurada");
+            }
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(activeKey)}`;
             const payload = {
                 contents: [{
                     parts: [{ text: promptText }]
@@ -764,6 +960,13 @@
             stopAllSpeech();
             const requestId = activeSpeechRequestId;
             const persona = ANNOUNCER_PERSONAS[currentPersonaKey];
+            const activeKey = getActiveApiKey();
+
+            // Si no hay clave configurada, usar de inmediato la voz local del navegador
+            if (!activeKey) {
+                speakWithBrowserFallback(spokenText, requestId);
+                return;
+            }
 
             // 1. Verificar si ya tenemos el audio en caché para reproducción inmediata
             if (cacheKey && ttsAudioCache.has(cacheKey)) {
@@ -772,7 +975,7 @@
             }
 
             // Mostrar estado de carga mientras Gemini genera la voz natural
-            setSpeakingVisualState(true, "⏳ Preparando voz...");
+            setSpeakingVisualState(true, "⏳ Preparando voz IA...");
 
             try {
                 const fullPrompt = `${persona.stylePrompt}\n"${spokenText}"`;
@@ -787,7 +990,7 @@
 
                 playAudioUrl(audioUrl, requestId, spokenText);
             } catch (error) {
-                // Fallback transparente a Web Speech API si hay problema de red o cuota
+                // Fallback transparente a Web Speech API si hay problema de red, cuota o clave inválida
                 if (requestId === activeSpeechRequestId && isVoiceEnabled) {
                     speakWithBrowserFallback(spokenText, requestId);
                 }
@@ -831,8 +1034,8 @@
             const label = document.getElementById('voiceLabel');
             if (isVoiceEnabled) {
                 icon.textContent = '🔊';
-                label.textContent = 'Voz IA Activa';
-                showToast('🔊 Voz natural del locutor activada');
+                label.textContent = getActiveApiKey() ? 'Voz IA Activa' : 'Voz Local';
+                showToast(getActiveApiKey() ? '🔊 Voz IA de Gemini activada' : '🔊 Voz local activada');
             } else {
                 icon.textContent = '🔇';
                 label.textContent = 'Silenciado';
